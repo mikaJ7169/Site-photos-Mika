@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mikaj7169.github.io/Site-photos-Mika/sitemap.xml
