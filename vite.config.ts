@@ -1,8 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { normalizeBasePath } from './src/lib/base-path'
 
 const repositoryName = process.env.GITHUB_REPOSITORY?.split('/')[1]
-const base = process.env.BASE_PATH || (repositoryName ? `/${repositoryName}/` : '/')
+const base = normalizeBasePath(process.env.BASE_PATH || (repositoryName ? `/${repositoryName}/` : '/'))
 const siteUrlOption = process.env.SITE_URL || (repositoryName
   ? `https://${process.env.GITHUB_REPOSITORY?.split('/')[0]}.github.io/${repositoryName}/`
   : 'http://localhost:5173/')
