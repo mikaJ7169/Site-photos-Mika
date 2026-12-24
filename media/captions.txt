@@ -1,0 +1,3 @@
+# Optionnel : nom-du-fichier.jpg | Titre éditorial | Description courte
+# Exemple : 1000075011.jpg | Appel de la forêt | Brume matinale entre les sapins
+# Les lignes commençant par # sont ignorées. Aucun titre n'est obligatoire.

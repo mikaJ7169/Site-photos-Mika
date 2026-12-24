@@ -82,6 +82,8 @@ jobs:
           GEOCODING_USER_AGENT: ${{ vars.GEOCODING_USER_AGENT }}
           GEOCODING_DISABLED: ${{ vars.GEOCODING_DISABLED }}
           VITE_MAP_TILE_URL: ${{ vars.VITE_MAP_TILE_URL }}
+          VITE_UPLOAD_WORKER_URL: ${{ vars.VITE_UPLOAD_WORKER_URL }}
+          VITE_GITHUB_REPOSITORY_URL: ${{ vars.VITE_GITHUB_REPOSITORY_URL }}
         run: npm run build
 
       - name: Préparer l’artefact Pages

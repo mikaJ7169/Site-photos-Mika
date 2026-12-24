@@ -4,6 +4,7 @@ interface HeaderProps {
   view: ViewMode
   onHome: () => void
   onNavigate: (view: ViewMode) => void
+  onAddMedia: () => void
 }
 
 const navigation: { id: ViewMode; label: string; index: string }[] = [
@@ -13,7 +14,7 @@ const navigation: { id: ViewMode; label: string; index: string }[] = [
   { id: 'map', label: 'Carte', index: '04' },
 ]
 
-export function Header({ view, onHome, onNavigate }: HeaderProps) {
+export function Header({ view, onHome, onNavigate, onAddMedia }: HeaderProps) {
   return (
     <header className="site-header">
       <button className="brand" type="button" onClick={onHome} aria-label="FOCAL, Mika Juge — revenir à l’accueil">
@@ -24,17 +25,12 @@ export function Header({ view, onHome, onNavigate }: HeaderProps) {
       </button>
       <nav className="main-nav" aria-label="Navigation principale">
         {navigation.map((item) => (
-          <button
-            type="button"
-            key={item.id}
-            className={view === item.id ? 'is-active' : ''}
-            aria-current={view === item.id ? 'page' : undefined}
-            onClick={() => onNavigate(item.id)}
-          >
+          <button type="button" key={item.id} className={view === item.id ? 'is-active' : ''} aria-current={view === item.id ? 'page' : undefined} onClick={() => onNavigate(item.id)}>
             <span aria-hidden="true">{item.index}</span>{item.label}
           </button>
         ))}
       </nav>
+      <button className="header__add" type="button" onClick={onAddMedia} aria-label="Ajouter des photos ou des vidéos"><span aria-hidden="true">＋</span><span>Ajouter</span></button>
     </header>
   )
 }

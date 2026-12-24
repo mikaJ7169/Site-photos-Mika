@@ -7,6 +7,7 @@ function media(overrides: Partial<MediaItem> & Pick<MediaItem, 'id'>): MediaItem
   return {
     id: overrides.id,
     title: overrides.id,
+    description: null,
     type: 'photo',
     format: 'JPG',
     capturedAt: '2024-06-15T12:30:00',

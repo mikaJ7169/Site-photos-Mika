@@ -30,6 +30,7 @@ export interface MediaDerivatives {
 export interface MediaItem {
   id: string
   title: string
+  description: string | null
   type: MediaType
   format: string
   capturedAt: string | null

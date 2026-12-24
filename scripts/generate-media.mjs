@@ -17,6 +17,7 @@ import {
   locationLabel,
   makeMediaId,
   normalizeOrientation,
+  parseCaptions,
   parseExcludePatterns,
   readTag,
   shouldExclude,
@@ -449,6 +450,8 @@ async function main() {
   await rm(manifestPath, { force: true })
   const excludeContent = await readFile(path.join(root, 'media', 'exclude.txt'), 'utf8').catch(() => '')
   const excludePatterns = parseExcludePatterns(excludeContent)
+  const captionsContent = await readFile(path.join(root, 'media', 'captions.txt'), 'utf8').catch(() => '')
+  const captions = parseCaptions(captionsContent)
   const allFiles = await walk(originalsDirectory)
   const candidates = []
   const errors = []
@@ -505,9 +508,11 @@ async function main() {
           if (sourceStat.size !== copyStat.size) throw new Error('La copie de contrôle du original a une taille différente.')
         }
       }
+      const caption = captions.get(path.basename(relativePath))
       entries.push(createManifestEntry({
         id,
-        title: titleFromPath(relativePath),
+        title: caption?.title ?? titleFromPath(relativePath),
+        description: caption?.description ?? null,
         type,
         format: extensionOf(relativePath).slice(1).toUpperCase(),
         capturedAt,

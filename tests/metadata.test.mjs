@@ -11,6 +11,7 @@ import {
   extractGps,
   normalizeCaptureDate,
   normalizeOrientation,
+  parseCaptions,
   parseExcludePatterns,
   shouldExclude,
 } from '../scripts/lib/metadata.mjs'
@@ -68,6 +69,13 @@ test('exclut les fichiers privés par glob et les fichiers cachés', () => {
   assert.equal(shouldExclude('voyage/image.nef', patterns), true)
   assert.equal(shouldExclude('.image.jpg', []), true)
   assert.equal(shouldExclude('voyage/image.jpg', patterns), false)
+})
+
+test('lit les titres éditoriaux optionnels sans rendre de classement manuel obligatoire', () => {
+  const captions = parseCaptions('# commentaire\nphoto.jpg | Titre choisi | Une description | avec un pipe\ninvalide\n')
+  assert.deepEqual(captions.get('photo.jpg'), { title: 'Titre choisi', description: 'Une description | avec un pipe' })
+  assert.equal(captions.size, 1)
+  assert.equal(parseCaptions('').size, 0)
 })
 
 test('génère un manifeste avec les classeurs inconnus explicites et sans GPS précis', () => {

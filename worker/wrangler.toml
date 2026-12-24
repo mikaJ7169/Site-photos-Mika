@@ -1,0 +1,13 @@
+name = "focal-upload"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+GITHUB_REPOSITORY = "mikaJ7169/Site-photos-Mika"
+SITE_ORIGIN = "https://mikaj7169.github.io"
+MAX_FILE_BYTES = "20971520"
+MAX_BATCH_BYTES = "73400320"
+
+[observability]
+enabled = true
