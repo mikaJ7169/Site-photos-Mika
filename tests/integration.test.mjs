@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -56,6 +56,7 @@ test('génère les dérivés, géocode avec cache et préserve les originaux', a
   await run('exiftool', ['-overwrite_original', '-DateTimeOriginal=2022:04:05 10:30:00', '-GPSLatitude=48.8566', '-GPSLatitudeRef=N', '-GPSLongitude=2.3522', '-GPSLongitudeRef=E', '-Orientation#=6', photoPath])
   await run('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=24', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-metadata', 'creation_time=2021-03-04T10:00:00Z', videoPath], { timeout: 120000 })
   await writeFile(path.join(root, 'media', 'exclude.txt'), 'prive.jpg\n')
+  await Promise.all([photoPath, unknownPath, privatePath, videoPath].map((file) => chmod(file, 0o444)))
   const sourceHashes = new Map(await Promise.all([photoPath, unknownPath, privatePath, videoPath].map(async (file) => [file, await digest(file)])))
   const requests = []
   const server = createServer((request, response) => {
