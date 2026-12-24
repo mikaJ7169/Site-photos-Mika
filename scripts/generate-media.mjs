@@ -499,6 +499,7 @@ async function main() {
         allowedOutputs.add(destination)
         originalUrl = originalRelative
         if (!metadataOnly) {
+          await rm(destination, { force: true })
           await copyFile(sourceFile, destination)
           const [sourceStat, copyStat] = await Promise.all([stat(sourceFile), stat(destination)])
           if (sourceStat.size !== copyStat.size) throw new Error('La copie de contrôle du original a une taille différente.')
