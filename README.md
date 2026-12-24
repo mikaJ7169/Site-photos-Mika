@@ -15,10 +15,12 @@ Trois pistes courtes ont été étudiées :
 ## Fonctionnalités
 
 - accueil cinématographique avec média à la une et accès rapides ;
-- galerie masonry éditoriale, chronologie année/mois/jour et classement pays/région/ville ;
+- galerie justifiée éditoriale, chronologie année/mois/jour et classement pays/région/ville ;
+- aperçus vidéo muets au survol ou au focus, jamais de son automatique ;
 - carte Leaflet/OpenStreetMap chargée uniquement lorsque cette vue est ouverte ;
 - filtres combinables par type, année, mois et lieu, recherche instantanée et tris par date, lieu ou ajout récent ;
-- visionneuse plein écran, navigation clavier et gestes tactiles, informations techniques et téléchargement de l’original ;
+- visionneuse immersive avec fond flouté, filmstrip, navigation clavier et gestes tactiles, informations escamotables et téléchargement de l’original ;
+- studio d’ajout drag & drop avec previews, OAuth GitHub App et création de pull request par Cloudflare Worker ;
 - diaporama photo de cinq secondes par image, sans lecture automatique des vidéos ni son automatique ;
 - images WebP responsives, posters vidéo, version MP4/H.264/AAC avec `faststart`, lazy loading et squelettes de chargement ;
 - contrastes, libellés, focus visible, piège de focus dans la visionneuse et respect de `prefers-reduced-motion` ;
@@ -30,6 +32,7 @@ Trois pistes courtes ont été étudiées :
 media/
   originals/                 Originaux ajoutés par Mika, dans n’importe quel dossier
   exclude.txt               Exclusions privées par glob
+  captions.txt              Titres et descriptions éditoriaux optionnels
 scripts/
   generate-media.mjs        EXIF/XMP, GPS, géocodage, dérivés et manifeste
   lib/metadata.mjs          Fonctions pures testées
@@ -42,6 +45,11 @@ public/generated/           Production locale ignorée par Git :
   files/                    WebP responsives, posters et MP4 de diffusion
   originals/                Copies téléchargeables des originaux locaux
   og-image.jpg              Image Open Graph générée
+worker/
+  src/                      OAuth, sessions chiffrées, validation et API GitHub
+  tests/                    Tests unitaires et création de PR simulée
+  wrangler.toml             Configuration Cloudflare non secrète
+  README.md                 Installation GitHub App et Cloudflare
 .github/workflows/
   deploy-pages.yml          Tests, génération, build et déploiement Pages
 ```
@@ -182,6 +190,10 @@ npm run preview          # prévisualisation du build
 npm test                 # tests Node, intégration réelle et tests Vitest
 npm run typecheck        # TypeScript strict sans émission
 npm run lint             # ESLint
+npm run test:worker      # tests du service d’upload
+npm run typecheck:worker # TypeScript strict du Worker
+npm run worker:dev       # Worker local sur 127.0.0.1:8787
+npm run worker:deploy    # déploiement Cloudflare après configuration
 ```
 
 Pour forcer la régénération des dérivés : `npm run media:generate -- --force`.
@@ -218,16 +230,41 @@ Les pull requests sont testées et compilées mais ne déploient pas. Les permis
 
 - `tests/metadata.test.mjs` : dates EXIF/XMP valides/invalides, GPS absents/invalides et références hémisphériques, arrondis, orientation, formats non pris en charge, exclusions et manifeste avec valeurs inconnues ;
 - `tests/integration.test.mjs` : vrais JPEG/PNG/MOV, ExifTool, ffprobe, FFmpeg, sharp, géocodage simulé sur `127.0.0.1`, cache, dérivés, exclusion, empreintes des originaux et échecs corrompu/non pris en charge ;
-- `tests/media.test.ts` : filtres combinés, recherche sans accents, dates/lieux inconnus, tris et formatage.
+- `tests/media.test.ts` : filtres combinés, recherche sans accents, dates/lieux inconnus, tris et formatage ;
+- `tests/justified.test.ts` et `tests/upload.test.ts` : calcul des rangées, Base64 et formats de taille ;
+- `worker/tests/` : validation des fichiers, AES-GCM, cookies, OAuth, CORS, CSRF et création de PR GitHub simulée.
 
 Les tests d’intégration créent uniquement des répertoires temporaires et un serveur mock en loopback. Ils ne contactent pas Nominatim et ne modifient pas les vrais médias du dépôt.
 
 ## Limites connues et actions manuelles
 
-- Aucun média utilisateur n’était présent dans le dépôt initial : le site est fonctionnel mais ses collections restent vides jusqu’au premier ajout dans `media/originals/`.
-- La pull request doit être relue puis fusionnée dans `main` pour déclencher le premier déploiement réel. Vérifier ensuite que Pages est bien sur **GitHub Actions**.
+- Le studio d’ajout nécessite le déploiement manuel du Worker et la création de la GitHub App documentés dans `worker/README.md`. Sans `VITE_UPLOAD_WORKER_URL`, il affiche un message de configuration et le téléverseur GitHub classique reste disponible.
+- Chaque upload crée une branche et une pull request : une relecture et une fusion dans `main` restent nécessaires avant la génération et la publication des dérivés.
 - La lecture HEIC/TIFF dépend des codecs sharp/ImageMagick de la machine. Une erreur de codec arrête clairement le build ; il faut alors installer le délégué approprié ou fournir une copie dans un format pris en charge, sans écraser l’original.
 - L’encodage de très nombreuses vidéos peut être long. Les dérivés inchangés sont mis en cache par empreinte du contenu et du script.
 - Le géocodage public peut être indisponible ou imprécis ; dans ce cas le classement « Lieu inconnu » est volontaire.
 - Le stockage externe S3/R2 nécessite une synchronisation supplémentaire non fournie. Git LFS est le chemin complet documenté et câblé dans le workflow.
 - Si le dépôt est renommé ou publié sur un autre domaine, mettre à jour `public/sitemap.xml` et les URLs publiques configurées.
+
+## Titres éditoriaux optionnels
+
+Les noms de fichiers purement automatiques sont affichés sobrement comme « Sans titre ». Pour donner une intention éditoriale sans renommer les originaux, compléter si souhaité `media/captions.txt` :
+
+```text
+1000075011.jpg | Appel de la forêt | Brume matinale entre les sapins
+sequence.mov | Marée basse | Une vidéo de douze secondes sur le littoral
+```
+
+Le format est `nom-du-fichier | titre | description`. Les lignes `#` sont ignorées et ce fichier reste totalement optionnel : dates, lieux et classement demeurent automatiques.
+
+## Ajout depuis le site
+
+Le bouton **Ajouter** ouvre un studio avec drag & drop, previews locales, limites de taille, connexion GitHub et suivi de la pull request. L’architecture retenue est :
+
+1. le site statique transmet les fichiers en HTTPS au Cloudflare Worker ;
+2. la GitHub App authentifie l’utilisateur et le Worker vérifie son droit de push ;
+3. le token reste dans un cookie HttpOnly chiffré AES-GCM, avec protection CSRF et CORS strict ;
+4. le Worker crée les blobs, l’arbre, le commit, une branche et une PR sans écraser les originaux ;
+5. après relecture et fusion, le workflow existant génère les métadonnées et dérivés puis redéploie Pages.
+
+L’installation complète — GitHub App, secrets Cloudflare, variable `VITE_UPLOAD_WORKER_URL`, développement local, limites et dépannages — est dans **[`worker/README.md`](worker/README.md)**. Aucune clé secrète n’est incluse dans le bundle. Tant que le Worker n’est pas configuré, le studio propose explicitement le téléverseur natif GitHub.

@@ -7,3 +7,5 @@ public/generated/
 !.env.example
 *.log
 .DS_Store
+worker/.dev.vars
+.wrangler/

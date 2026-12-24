@@ -3,6 +3,13 @@ import type { MediaFilters, MediaItem, SortMode } from '../types'
 export const unknownDate = 'Date inconnue'
 export const unknownPlace = 'Lieu inconnu'
 
+export function editorialTitle(item: MediaItem) {
+  const title = item.title.trim()
+  const automaticName = /^[\d\s_-]+$/.test(title) || /^(?:img|dsc|pxl)[-_ ]?\d+$/i.test(title)
+  if (!title || automaticName) return item.type === 'photo' ? 'Sans titre' : 'Vidéo sans titre'
+  return title
+}
+
 function normalize(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }
@@ -29,6 +36,7 @@ export function filterMedia(media: MediaItem[], filters: MediaFilters) {
     if (query) {
       const searchable = normalize([
         item.title,
+        item.description,
         item.dateLabel,
         item.location.label,
         item.location.city,

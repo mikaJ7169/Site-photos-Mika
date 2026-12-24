@@ -145,12 +145,29 @@ export function locationLabel(location) {
   return label || UNKNOWN_PLACE
 }
 
+export function parseCaptions(content) {
+  const captions = new Map()
+  for (const rawLine of String(content).split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    const [file, title, ...description] = line.split('|').map((value) => value.trim())
+    const basename = String(file ?? '').replaceAll('\\', '/').split('/').pop()
+    if (!basename || !title) continue
+    captions.set(basename, {
+      title: title.slice(0, 160),
+      description: description.join(' | ').trim().slice(0, 500) || null,
+    })
+  }
+  return captions
+}
+
 export function createManifestEntry(input) {
   const capturedAt = input.capturedAt ?? null
   const location = input.location ?? null
   return {
     id: input.id,
     title: input.title,
+    description: input.description ?? null,
     type: input.type,
     format: input.format,
     capturedAt,

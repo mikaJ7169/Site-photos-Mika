@@ -10,6 +10,7 @@ import { Gallery } from './components/Gallery'
 import { Timeline } from './components/Timeline'
 import { Places } from './components/Places'
 import { Lightbox } from './components/Lightbox'
+import { UploadStudio } from './components/UploadStudio'
 
 const MapView = lazy(() => import('./components/MapView'))
 
@@ -34,6 +35,7 @@ export default function App() {
   const [sort, setSort] = useState<SortMode>('recent')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [slideshowRequested, setSlideshowRequested] = useState(false)
+  const [uploadOpen, setUploadOpen] = useState(() => new URLSearchParams(window.location.search).has('upload') || window.location.hash === '#studio')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -87,10 +89,18 @@ export default function App() {
     setSlideshowRequested(false)
   }
 
+  function closeUpload() {
+    setUploadOpen(false)
+    const url = new URL(window.location.href)
+    url.searchParams.delete('upload')
+    url.hash = ''
+    window.history.replaceState({}, '', url)
+  }
+
   return (
     <>
       <a className="skip-link" href="#explorer">Aller à la collection</a>
-      <Header view={view} onHome={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} onNavigate={navigate} />
+      <Header view={view} onHome={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} onNavigate={navigate} onAddMedia={() => setUploadOpen(true)} />
       <main>
         <Hero featured={featured} photoCount={photoCount} videoCount={videoCount} placeCount={placeCount} onOpen={openMedia} onQuickAccess={quickAccess} />
         <section className="explorer" id="explorer" aria-labelledby="explorer-title">
@@ -104,6 +114,7 @@ export default function App() {
       </main>
       <footer className="site-footer"><div className="brand brand--footer"><span className="brand__name">FOCAL</span><span className="brand__slash">/</span><span className="brand__author">Mika Juge</span></div><p>Photographies & vidéos · Site statique</p><p>Médias optimisés pour le web · Originaux préservés</p><a href="#explorer">Retour à la collection ↑</a></footer>
       {selectedId && selectedIndex >= 0 && <Lightbox items={viewerItems} index={selectedIndex} onClose={() => { setSelectedId(null); setSlideshowRequested(false) }} onIndexChange={(index) => setSelectedId(viewerItems[index].id)} initialPlaying={slideshowRequested} />}
+      {uploadOpen && <UploadStudio onClose={closeUpload} />}
     </>
   )
 }
