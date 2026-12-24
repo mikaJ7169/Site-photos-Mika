@@ -1,0 +1,46 @@
+{
+  "name": "focal-mika-juge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "predev": "npm run media:generate",
+    "dev": "vite",
+    "prebuild": "npm run media:generate",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "media:generate": "node scripts/generate-media.mjs",
+    "media:metadata": "node scripts/generate-media.mjs --metadata-only",
+    "test": "npm run test:pipeline && npm run test:ui",
+    "test:pipeline": "node --test tests/*.test.mjs",
+    "test:ui": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.6",
+    "leaflet": "^1.9.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.29.0",
+    "@types/leaflet": "^1.9.18",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "eslint": "^9.29.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^16.2.0",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.35.0",
+    "vite": "^7.0.0",
+    "vitest": "^5.1.2"
+  }
+}

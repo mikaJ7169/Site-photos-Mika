@@ -1,0 +1,105 @@
+name: FOCAL — Tests et GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Récupérer le site et les originaux Git LFS
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer ExifTool, FFmpeg et ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libimage-exiftool-perl ffmpeg imagemagick
+
+      - name: Restaurer les dérivés inchangés
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/generated/files
+            public/generated/originals
+            .cache/derivatives
+          key: ${{ runner.os }}-focal-derivatives-v1-${{ hashFiles('media/originals/**', 'scripts/**', 'package-lock.json') }}
+
+      - name: Restaurer le cache de géocodage
+        uses: actions/cache@v4
+        with:
+          path: .cache/geocoding.json
+          key: ${{ runner.os }}-focal-geocoding-v1-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-focal-geocoding-v1-
+
+      - name: Installer les dépendances verrouillées
+        run: npm ci
+
+      - name: Linter le code
+        run: npm run lint
+
+      - name: Vérifier TypeScript
+        run: npm run typecheck
+
+      - name: Exécuter les tests unitaires et d’intégration
+        run: npm test
+
+      - name: Configurer GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Générer les médias et compiler le site
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          ORIGINALS_BASE_URL: ${{ vars.ORIGINALS_BASE_URL }}
+          MAX_ORIGINAL_BYTES: ${{ vars.MAX_ORIGINAL_BYTES }}
+          MAX_TOTAL_ORIGINAL_BYTES: ${{ vars.MAX_TOTAL_ORIGINAL_BYTES }}
+          GEOCODING_ENDPOINT: ${{ vars.GEOCODING_ENDPOINT }}
+          GEOCODING_EMAIL: ${{ secrets.GEOCODING_EMAIL }}
+          GEOCODING_USER_AGENT: ${{ vars.GEOCODING_USER_AGENT }}
+          GEOCODING_DISABLED: ${{ vars.GEOCODING_DISABLED }}
+          VITE_MAP_TILE_URL: ${{ vars.VITE_MAP_TILE_URL }}
+        run: npm run build
+
+      - name: Préparer l’artefact Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Déployer sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
