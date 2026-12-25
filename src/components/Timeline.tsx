@@ -4,7 +4,7 @@ import { MediaCard } from './MediaCard'
 
 interface TimelineProps {
   items: MediaItem[]
-  onOpen: (id: string) => void
+  onOpen: (id: string, trigger?: HTMLElement) => void
 }
 
 export function Timeline({ items, onOpen }: TimelineProps) {
