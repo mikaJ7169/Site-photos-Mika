@@ -5,7 +5,7 @@ import { editorialTitle, formatDate, formatDuration, unknownPlace } from '../lib
 
 interface MediaCardProps {
   item: MediaItem
-  onOpen: (id: string) => void
+  onOpen: (id: string, trigger?: HTMLElement) => void
   priority?: boolean
   compact?: boolean
   layout?: { width: number; height: number }
@@ -39,11 +39,11 @@ export function MediaCard({ item, onOpen, priority = false, compact = false, lay
   }
 
   return (
-    <article className={`media-card${compact ? ' media-card--compact' : ''}`} style={layout ? { width: layout.width } : undefined}>
-      <button type="button" className="media-card__button" onClick={() => onOpen(item.id)} onMouseEnter={startPreview} onMouseLeave={() => setPreviewing(false)} onFocus={startPreview} onBlur={() => setPreviewing(false)} aria-label={`Ouvrir ${title}, ${item.type === 'photo' ? 'photographie' : 'vidéo'}`}>
+    <article className={`media-card${compact ? ' media-card--compact' : ''}`} style={layout ? { width: layout.width } : undefined} data-flip-id={item.id}>
+      <button type="button" className="media-card__button" onClick={(event) => onOpen(item.id, event.currentTarget)} onMouseEnter={startPreview} onMouseLeave={() => setPreviewing(false)} onFocus={startPreview} onBlur={() => setPreviewing(false)} aria-label={`Ouvrir ${title}, ${item.type === 'photo' ? 'photographie' : 'vidéo'}`}>
         <div className={`media-card__visual${loaded ? ' is-loaded' : ''}`} style={layout ? { height: layout.height } : { aspectRatio: ratio }}>
           <div className="media-card__skeleton" aria-hidden="true" />
-          {!failed ? <img src={assetUrl(item.derivatives.thumbnail)} srcSet={item.derivatives.sources.length ? sourceSet(item.derivatives.sources) : undefined} sizes="(max-width: 640px) 92vw, (max-width: 1100px) 45vw, 30vw" alt={title} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} /> : <div className="media-card__error" role="status"><span>Image indisponible</span><small>Le média reste accessible dans la visionneuse.</small></div>}
+          {!failed ? <img src={assetUrl(item.derivatives.thumbnail)} srcSet={item.derivatives.sources.length ? sourceSet(item.derivatives.sources) : undefined} sizes="(max-width: 640px) 46vw, (max-width: 1100px) 45vw, 24vw" alt={title} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} /> : <div className="media-card__error" role="status"><span>Image indisponible</span><small>Le média reste accessible dans la visionneuse.</small></div>}
           {previewing && item.derivatives.playback && <video ref={videoRef} className="media-card__preview" src={assetUrl(item.derivatives.playback)} poster={assetUrl(item.derivatives.poster ?? item.derivatives.thumbnail)} muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1} onError={() => setPreviewing(false)} />}
           <span className="media-card__corners" aria-hidden="true" />
           {item.type === 'video' && !previewing && <span className="media-card__play" aria-hidden="true">▶</span>}

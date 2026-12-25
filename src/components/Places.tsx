@@ -4,7 +4,7 @@ import { MediaCard } from './MediaCard'
 
 interface PlacesProps {
   items: MediaItem[]
-  onOpen: (id: string) => void
+  onOpen: (id: string, trigger?: HTMLElement) => void
 }
 
 function placeKey(location: MediaLocation, level: 'country' | 'region' | 'city') {

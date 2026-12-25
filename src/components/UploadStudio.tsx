@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 import { fetchUploadConfig, fetchUploadSession, fileToBase64, formatBytes, githubNativeUploadUrl, uploadWorkerUrl } from '../lib/upload'
 import type { UploadConfig, UploadSession } from '../lib/upload'
 
 interface UploadStudioProps {
   onClose: () => void
+  exiting?: boolean
 }
 
 interface Preview {
@@ -23,12 +24,14 @@ interface UploadResult {
 const acceptedExtensions = '.jpg,.jpeg,.png,.webp,.avif,.tif,.tiff,.heic,.heif,.mp4,.mov,.m4v,.webm,.ogv,.avi,.mkv'
 const videoExtensions = new Set(['mp4', 'mov', 'm4v', 'webm', 'ogv', 'avi', 'mkv'])
 
-export function UploadStudio({ onClose }: UploadStudioProps) {
+export function UploadStudio({ onClose, exiting = false }: UploadStudioProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const filesRef = useRef<Preview[]>([])
   const onCloseRef = useRef(onClose)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   const submittingRef = useRef(false)
+  const exitingRef = useRef(exiting)
   const [config, setConfig] = useState<UploadConfig | null>(null)
   const [session, setSession] = useState<UploadSession | null>(null)
   const [files, setFiles] = useState<Preview[]>([])
@@ -38,6 +41,7 @@ export function UploadStudio({ onClose }: UploadStudioProps) {
   const [result, setResult] = useState<UploadResult | null>(null)
   const [error, setError] = useState(() => new URLSearchParams(window.location.search).get('upload') === 'error' ? 'La connexion GitHub a été refusée ou le dépôt n’est pas accessible.' : null)
   onCloseRef.current = onClose
+  exitingRef.current = exiting
   submittingRef.current = submitting
   filesRef.current = files
 
@@ -59,12 +63,16 @@ export function UploadStudio({ onClose }: UploadStudioProps) {
     for (const preview of filesRef.current) URL.revokeObjectURL(preview.url)
   }, [])
 
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null
+  useLayoutEffect(() => {
+    returnFocusRef.current = document.activeElement as HTMLElement | null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     panelRef.current?.focus()
     function onKeyDown(event: KeyboardEvent) {
+      if (exitingRef.current) {
+        event.preventDefault()
+        return
+      }
       if (event.key === 'Escape' && !submittingRef.current) onCloseRef.current()
       if (event.key === 'Tab') {
         const focusable = [...(panelRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]') ?? [])].filter((element) => element.getClientRects().length > 0)
@@ -84,9 +92,19 @@ export function UploadStudio({ onClose }: UploadStudioProps) {
     return () => {
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', onKeyDown)
-      previousFocus?.focus()
+      const target = returnFocusRef.current
+      if (target?.isConnected) target.focus({ preventScroll: true })
     }
   }, [])
+
+  useEffect(() => {
+    if (exiting) {
+      const target = returnFocusRef.current
+      if (target?.isConnected) target.focus({ preventScroll: true })
+    } else if (document.activeElement !== panelRef.current && !panelRef.current?.contains(document.activeElement)) {
+      panelRef.current?.focus({ preventScroll: true })
+    }
+  }, [exiting])
 
   function addFiles(incoming: File[]) {
     setError(null)
@@ -173,7 +191,7 @@ export function UploadStudio({ onClose }: UploadStudioProps) {
   const totalBytes = files.reduce((sum, preview) => sum + preview.file.size, 0)
 
   return (
-    <div className="upload-studio" onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting) onClose() }}>
+    <div className={`upload-studio is-${exiting ? 'exiting' : 'entering'}`} aria-hidden={exiting || undefined} onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting && !exiting) onClose() }}>
       <div className="upload-studio__panel" ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="upload-title" tabIndex={-1}>
         <header className="upload-studio__header"><div><p className="eyebrow"><span /> FOCAL / Studio</p><h2 id="upload-title">Ajoutez vos médias</h2><p>Photos et vidéos, sans quitter le site.</p></div><button type="button" onClick={onClose} disabled={submitting} aria-label="Fermer le studio d’ajout">×</button></header>
         <div className="upload-studio__steps" aria-label="Étapes de publication"><span className="is-active">01 Sélection</span><span className={session?.authenticated ? 'is-active' : ''}>02 GitHub</span><span className={result ? 'is-active' : ''}>03 Pull request</span></div>

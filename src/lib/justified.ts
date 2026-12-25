@@ -13,10 +13,10 @@ export interface JustifiedEntry<T> {
 
 function aspectRatio(item: JustifiedMedia) {
   if (!item.width || !item.height) return item.type === 'video' ? 16 / 9 : 4 / 3
-  return Math.min(2.2, Math.max(0.55, item.width / item.height))
+  return item.width / item.height
 }
 
-export function computeJustifiedRows<T extends JustifiedMedia>(items: T[], containerWidth: number, targetHeight = 320, gap = 16): JustifiedEntry<T>[][] {
+export function computeJustifiedRows<T extends JustifiedMedia>(items: T[], containerWidth: number, targetHeight = 320, gap = 16, maxItemsPerRow = Number.POSITIVE_INFINITY): JustifiedEntry<T>[][] {
   if (containerWidth <= 0 || targetHeight <= 0) return []
   const rows: JustifiedEntry<T>[][] = []
   let current: T[] = []
@@ -34,7 +34,7 @@ export function computeJustifiedRows<T extends JustifiedMedia>(items: T[], conta
     current.push(item)
     aspectSum += aspectRatio(item)
     const naturalWidth = aspectSum * targetHeight + gap * (current.length - 1)
-    if (naturalWidth >= containerWidth) {
+    if (naturalWidth >= containerWidth || current.length >= maxItemsPerRow) {
       pushRow(rowHeight())
       current = []
       aspectSum = 0

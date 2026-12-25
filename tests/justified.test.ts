@@ -18,6 +18,13 @@ describe('computeJustifiedRows', () => {
     }
   })
 
+  it('limite la densité des rangées sans recadrer les ratios', () => {
+    const portraits = Array.from({ length: 8 }, (_, index) => ({ ...items[1], id: `portrait-${index}` }))
+    const rows = computeJustifiedRows(portraits, 1400, 360, 22, 4)
+    expect(rows.every((row) => row.length <= 4)).toBe(true)
+    expect(rows[0][0].width / rows[0][0].height).toBeCloseTo(2 / 3, 5)
+  })
+
   it('gère les dimensions absentes et les entrées vides', () => {
     expect(computeJustifiedRows([], 1200)).toEqual([])
     const rows = computeJustifiedRows([items[3]], 1200, 300, 16)
