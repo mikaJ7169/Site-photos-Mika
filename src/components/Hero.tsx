@@ -7,7 +7,7 @@ interface HeroProps {
   photoCount: number
   videoCount: number
   placeCount: number
-  onOpen: (id: string) => void
+  onOpen: (id: string, trigger?: HTMLElement) => void
   onQuickAccess: (view: ViewMode, type?: 'all' | MediaType) => void
 }
 
@@ -23,7 +23,7 @@ export function Hero({ featured, photoCount, videoCount, placeCount, onOpen, onQ
         <h1 id="hero-title"><span>FOCAL</span><small>/ Mika Juge</small></h1>
         <p className="hero__intro">Des territoires, des visages et des instants.<br />Une collection sensible, composée par la lumière.</p>
         <div className="hero__actions">
-          {featured && <button className="button button--accent" type="button" onClick={() => onOpen(featured.id)}>Voir le média à la une <span aria-hidden="true">↗</span></button>}
+          {featured && <button className="button button--accent" type="button" onClick={(event) => onOpen(featured.id, event.currentTarget)}>Voir le média à la une <span aria-hidden="true">↗</span></button>}
           <button className="button button--ghost" type="button" onClick={() => onQuickAccess('gallery')}>Explorer la collection <span aria-hidden="true">↓</span></button>
         </div>
       </div>
@@ -33,7 +33,7 @@ export function Hero({ featured, photoCount, videoCount, placeCount, onOpen, onQ
           <span><strong>{String(videoCount).padStart(2, '0')}</strong> vidéos</span>
           <span><strong>{String(placeCount).padStart(2, '0')}</strong> lieux</span>
         </div>
-        {featured && <button className="hero__featured" type="button" onClick={() => onOpen(featured.id)}><span>À la une</span><strong>{featured.title}</strong><small>{formatDate(featured)} · {featured.location.label}</small></button>}
+        {featured && <button className="hero__featured" type="button" onClick={(event) => onOpen(featured.id, event.currentTarget)}><span>À la une</span><strong>{featured.title}</strong><small>{formatDate(featured)} · {featured.location.label}</small></button>}
       </div>
       <nav className="quick-nav" aria-label="Accès rapide">
         <button type="button" onClick={() => onQuickAccess('gallery', 'photo')}>Photographies <span>01</span></button>
