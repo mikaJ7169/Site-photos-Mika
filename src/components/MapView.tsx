@@ -6,7 +6,7 @@ import type { MediaItem } from '../types'
 
 interface MapViewProps {
   items: MediaItem[]
-  onOpen: (id: string) => void
+  onOpen: (id: string, trigger?: HTMLElement) => void
 }
 
 export default function MapView({ items, onOpen }: MapViewProps) {

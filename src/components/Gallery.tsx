@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MediaItem } from '../types'
 import { computeJustifiedRows } from '../lib/justified'
+import { useFlip } from '../lib/motion'
 import { MediaCard } from './MediaCard'
 
 interface GalleryProps {
   items: MediaItem[]
-  onOpen: (id: string) => void
+  onOpen: (id: string, trigger?: HTMLElement) => void
 }
 
 export function Gallery({ items, onOpen }: GalleryProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
+  const justified = width >= 900
+  const signature = `${justified}:${width}:${items.map((item) => item.id).join(',')}`
+  useFlip(containerRef, signature, width === 0)
 
   useEffect(() => {
     const container = containerRef.current
@@ -20,11 +24,11 @@ export function Gallery({ items, onOpen }: GalleryProps) {
     return () => observer.disconnect()
   }, [])
 
-  const rows = useMemo(() => width >= 900 ? computeJustifiedRows(items, width, 330, 18) : [], [items, width])
+  const rows = useMemo(() => justified ? computeJustifiedRows(items, width, 360, 22, 4) : [], [items, width, justified])
 
-  if (width >= 900) {
-    return <div ref={containerRef} className="gallery-justified">{rows.map((row, rowIndex) => <div className="gallery-row" key={row.map((entry) => entry.item.id).join('-')} style={{ gap: 18 }}>{row.map((entry, index) => <MediaCard key={entry.item.id} item={entry.item} onOpen={onOpen} priority={rowIndex === 0 && index < 3} layout={{ width: entry.width, height: entry.height }} />)}</div>)}</div>
+  if (justified) {
+    return <div ref={containerRef} className="gallery-justified">{rows.map((row, rowIndex) => <div className="gallery-row" key={row.map((entry) => entry.item.id).join('-')} style={{ gap: 22 }}>{row.map((entry, index) => <MediaCard key={entry.item.id} item={entry.item} onOpen={onOpen} priority={rowIndex === 0 && index < 2} layout={{ width: entry.width, height: entry.height }} />)}</div>)}</div>
   }
 
-  return <div ref={containerRef} className="masonry">{items.map((item, index) => <MediaCard key={item.id} item={item} onOpen={onOpen} priority={index < 3} />)}</div>
+  return <div ref={containerRef} className="masonry">{items.map((item, index) => <MediaCard key={item.id} item={item} onOpen={onOpen} priority={index < 2} />)}</div>
 }
